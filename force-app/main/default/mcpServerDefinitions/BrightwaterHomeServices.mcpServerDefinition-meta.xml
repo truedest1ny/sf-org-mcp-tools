@@ -8,13 +8,28 @@
             <apiSource>API_CATALOG</apiSource>
             <operation>CustomerSummary</operation>
         </apiDefinition>
-        <descriptionOverride>Provides searching particular customer by its name (full or partial)</descriptionOverride>
+        <descriptionOverride>Provides searching particular customer by its name (full or partial).</descriptionOverride>
         <destructive>false</destructive>
-        <idempotent>false</idempotent>
+        <idempotent>true</idempotent>
         <openWorld>false</openWorld>
-        <readOnly>false</readOnly>
+        <readOnly>true</readOnly>
         <returnDirect>false</returnDirect>
-        <toolName>CustomerSummaryapex_CustomerSummary</toolName>
-        <toolTitle>CustomerSummary</toolTitle>
+        <toolName>customerSummary</toolName>
+        <toolTitle>Customer Summary</toolTitle>
+    </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>aa:apex-CaseInfo</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>CaseInfo</operation>
+        </apiDefinition>
+        <descriptionOverride>Provides searching particular case by its ID.</descriptionOverride>
+        <destructive>false</destructive>
+        <idempotent>true</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>true</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>caseInfo</toolName>
+        <toolTitle>Case Information</toolTitle>
     </tools>
 </McpServerDefinition>
