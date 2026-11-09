@@ -77,7 +77,7 @@ public with sharing class CustomerSummary {
     }
 
     private static String buildSoqlQuery(List<String> searchClauses){
-        return 'SELECT FirstName, LastName, Email, Account.Name, Phone ' + 
+        return 'SELECT Id, FirstName, LastName, Email, Account.Name, Phone ' + 
                 'FROM Contact ' + 
                 'WHERE ' + String.join(searchClauses, ' OR ');
     }
@@ -125,7 +125,8 @@ public with sharing class CustomerSummary {
     private static String parseContactInfo(Contact con){
         if (con == null) return '';
 
-        return (!String.isBlank(con.FirstName) ? ('First name: ' + con.FirstName.trim() + ', ') : '') + 
+        return (!String.isBlank(con.Id) ? ('ID: ' + con.Id + ', ') : '') + 
+                (!String.isBlank(con.FirstName) ? ('First name: ' + con.FirstName.trim() + ', ') : '') + 
                 (!String.isBlank(con.LastName) ? ('Last name: ' + con.LastName.trim() + ', ') : '') +
                 (!String.isBlank(con.Email) ? ('Email: ' + con.Email.trim() + ', ') : '') +
                 (!String.isBlank(con.Phone) ? ('Phone: ' + con.Phone.trim() + ', ') : '') +
