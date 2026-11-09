@@ -75,7 +75,11 @@ public with sharing class CaseInfo {
 
     private static List<Case> getCasesByIds(Set<Id> ids){
         return [
-            SELECT Id, CreatedDate, Description, CaseNumber, Subject, Priority, Status
+            SELECT Id, CreatedDate, Description, CaseNumber, Subject, Priority, Status,
+                (SELECT Id, Subject, TextBody, Incoming, MessageDate, Status 
+                FROM EmailMessages 
+                ORDER BY MessageDate DESC 
+                LIMIT 5)
             FROM Case
             WHERE Id IN :ids
             WITH USER_MODE
@@ -109,12 +113,23 @@ public with sharing class CaseInfo {
     private static String parseCaseInfo(Case caseToParse){
         if (caseToParse == null) return '';
     
-        return (!String.isBlank(caseToParse.Id) ? ('ID: ' + caseToParse.Id + ', ') : '') + 
+        String caseContent = 
+                (!String.isBlank(caseToParse.Id) ? ('ID: ' + caseToParse.Id + ', ') : '') + 
                 (caseToParse.CreatedDate != null ? ('Created Date: ' + caseToParse.CreatedDate + ', ') : '') + 
                 (!String.isBlank(caseToParse.Description) ? ('Description: ' + caseToParse.Description.trim() + ', ') : '') +
                 (!String.isBlank(caseToParse.CaseNumber) ? ('Case Number: ' + caseToParse.CaseNumber.trim() + ', ') : '') +
                 (!String.isBlank(caseToParse.Subject) ? ('Subject: ' + caseToParse.Subject.trim() + ', ') : '') +
                 (!String.isBlank(caseToParse.Priority) ? ('Priority: ' + caseToParse.Priority.trim() + ', ') : '') +
                 (!String.isBlank(caseToParse.Status) ? ('Status: ' + caseToParse.Status.trim() + ', ') : '') + '\n';
+
+        for (EmailMessage emailMessage : caseToParse.EmailMessages){
+            caseContent += (emailMessage.MessageDate != null ? ('Message Date: ' + emailMessage.MessageDate + ', ') : '') + 
+                (!String.isBlank(emailMessage.Subject) ? ('Subject: ' + emailMessage.Subject.trim() + ', ') : '') +
+                (!String.isBlank(emailMessage.TextBody) ? ('Text Body: ' + emailMessage.TextBody.trim() + ', ') : '') +
+                (emailMessage.Incoming != null ? ('Incoming: ' + emailMessage.Incoming + ', ') : '') +
+                (!String.isBlank(emailMessage.Status) ? ('Status: ' + emailMessage.Status.trim() + ', ') : '') + '\n';
+        }
+
+        return caseContent;
     }
 }
