@@ -11,14 +11,11 @@ private class CaseInfoTest {
         );
         insert testCase;
 
-        EmailMessage testEmail = new EmailMessage(
+        CaseComment testComment = new CaseComment(
             ParentId = testCase.Id,
-            Subject = 'Payment failed',
-            TextBody = 'Hello, my payment did not go through.',
-            Incoming = true,
-            Status = '0'
+            CommentBody = 'Please check the billing gateway logs.'
         );
-        insert testEmail;
+        insert testComment;
     }
 
     @isTest
@@ -37,7 +34,7 @@ private class CaseInfoTest {
         Assert.areEqual(1, responses.size());
         Assert.isTrue(responses[0].output.contains(c.Id));
         Assert.isTrue(responses[0].output.contains('Issue with billing integration'));
-        Assert.isTrue(responses[0].output.contains('Payment failed'));
+        Assert.isTrue(responses[0].output.contains('Please check the billing gateway logs.'));
     }
 
     @isTest
