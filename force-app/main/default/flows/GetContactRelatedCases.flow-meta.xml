@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
+    <assignments>
+        <description>Append Case to Text string</description>
+        <name>AppendCaseToTextString</name>
+        <label>Append Case to Text string</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>casesSummaryText</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>appendedCasesFormula</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>caseCounter</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <numberValue>1.0</numberValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>IterateOverCases</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Contact ID was not provided</description>
+        <name>AssignEmptyInput</name>
+        <label>Assign Empty Input</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>statusMessage</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Contact ID is empty</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>END_ELEMENT_1</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Case limit reached, more cases exist</description>
+        <name>AssignHasMore</name>
+        <label>Assign Has More</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>hasMoreCases</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>CheckHasCases</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>A Get Records element failed (for example, malformed ID)</description>
+        <name>AssignLookupError</name>
+        <label>Assign Lookup Error</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>statusMessage</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Contact lookup failed</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>END_ELEMENT_1</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Contact ID has an invalid format, rejected before any lookup</description>
+        <name>AssignInvalidFormat</name>
+        <label>Assign Invalid Format</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>statusMessage</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Invalid Contact ID format</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>END_ELEMENT_1</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Contact does not exist or is not accessible</description>
+        <name>AssignContactNotFound</name>
+        <label>Assign Contact Not Found</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>statusMessage</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Contact was not found by ID</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>END_ELEMENT_1</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Contact exists but has no open cases</description>
+        <name>AssignNoCases</name>
+        <label>Assign No Cases</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>statusMessage</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>No open cases found</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>END_ELEMENT_1</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <description>Cases were found and summarized</description>
+        <name>AssignSuccess</name>
+        <label>Assign Success</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>statusMessage</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>successMessageFormula</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>END_ELEMENT_1</targetReference>
+        </connector>
+    </assignments>
+    <constants>
+        <description>Maximum number of cases included in the summary</description>
+        <name>maxCases</name>
+        <dataType>Number</dataType>
+        <value>
+            <numberValue>10.0</numberValue>
+        </value>
+    </constants>
+    <decisions>
+        <description>Stop iterating once the case limit is reached</description>
+        <name>CheckCaseLimit</name>
+        <label>Check Case Limit</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>AppendCaseToTextString</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Under Limit</defaultConnectorLabel>
+        <rules>
+            <name>LimitReached</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>caseCounter</leftValueReference>
+                <operator>GreaterThanOrEqualTo</operator>
+                <rightValue>
+                    <elementReference>maxCases</elementReference>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>AssignHasMore</targetReference>
+            </connector>
+            <label>Limit Reached</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <description>Verify the contact exists</description>
+        <name>CheckContactFound</name>
+        <label>Check Contact Found</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>AssignContactNotFound</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Not Found</defaultConnectorLabel>
+        <rules>
+            <name>ContactFound</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>GetContactById</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>GetCasesByContactId</targetReference>
+            </connector>
+            <label>Found</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <description>Reject empty contact ID before any lookup</description>
+        <name>CheckContactIdProvided</name>
+        <label>Check Contact ID Provided</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>AssignEmptyInput</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Empty</defaultConnectorLabel>
+        <rules>
+            <name>ContactIdProvided</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>contactId</leftValueReference>
+                <operator>IsBlank</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>CheckContactIdFormat</targetReference>
+            </connector>
+            <label>Provided</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <description>Reject malformed IDs before any lookup so they cannot fail a bulkified batch query</description>
+        <name>CheckContactIdFormat</name>
+        <label>Check Contact ID Format</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>AssignInvalidFormat</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Invalid Format</defaultConnectorLabel>
+        <rules>
+            <name>ContactIdFormatValid</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>isValidContactIdFormula</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>GetContactById</targetReference>
+            </connector>
+            <label>Valid Format</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <description>Distinguish a contact with cases from one without</description>
+        <name>CheckHasCases</name>
+        <label>Check Has Cases</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>AssignNoCases</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Cases</defaultConnectorLabel>
+        <rules>
+            <name>HasCases</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>caseCounter</leftValueReference>
+                <operator>GreaterThan</operator>
+                <rightValue>
+                    <numberValue>0.0</numberValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>AssignSuccess</targetReference>
+            </connector>
+            <label>Has Cases</label>
+        </rules>
+    </decisions>
+    <description>Retrieve up to 10 open (not closed) cases of the provided contact. Check statusMessage to distinguish empty input, unknown contact, no open cases, and success.</description>
+    <ends>
+        <name>END_ELEMENT_1</name>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+    </ends>
+    <environments>Default</environments>
+    <formulas>
+        <description>Appends the current case line to the accumulated summary, separated by a line break</description>
+        <name>appendedCasesFormula</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!casesSummaryText}), {!caseLineFormula}, {!casesSummaryText} &amp; BR() &amp; {!caseLineFormula})</expression>
+    </formulas>
+    <formulas>
+        <description>Formula for parsing Case data to String</description>
+        <name>caseLineFormula</name>
+        <dataType>String</dataType>
+        <expression>&quot;Case #: &quot; &amp; {!IterateOverCases.CaseNumber} &amp;
+&quot; | Subject: &quot; &amp; {!IterateOverCases.Subject} &amp;
+&quot; | Priority: &quot; &amp; TEXT({!IterateOverCases.Priority}) &amp;
+&quot; | Status: &quot; &amp; TEXT({!IterateOverCases.Status}) &amp;
+&quot; | ID: &quot; &amp; {!IterateOverCases.Id}</expression>
+    </formulas>
+    <formulas>
+        <description>True when the ID is 15 or 18 alphanumeric characters with the Contact prefix 003</description>
+        <name>isValidContactIdFormula</name>
+        <dataType>Boolean</dataType>
+        <expression>AND(OR(LEN({!contactId}) = 15, LEN({!contactId}) = 18), BEGINS({!contactId}, &quot;003&quot;), REGEX({!contactId}, &quot;[a-zA-Z0-9]+&quot;))</expression>
+    </formulas>
+    <formulas>
+        <description>Success message, notes when the case limit truncated the result</description>
+        <name>successMessageFormula</name>
+        <dataType>String</dataType>
+        <expression>IF({!hasMoreCases}, &quot;OK. Showing first &quot; &amp; TEXT({!maxCases}) &amp; &quot; open cases, more exist&quot;, &quot;OK&quot;)</expression>
+    </formulas>
+    <interviewLabel>Get Contact Related Cases {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Get Contact Related Cases</label>
+    <loops>
+        <description>Iterate over related cases by particular contact</description>
+        <name>IterateOverCases</name>
+        <label>Iterate Over Cases</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <collectionReference>GetCasesByContactId</collectionReference>
+        <iterationOrder>Asc</iterationOrder>
+        <nextValueConnector>
+            <targetReference>CheckCaseLimit</targetReference>
+        </nextValueConnector>
+        <noMoreValuesConnector>
+            <targetReference>CheckHasCases</targetReference>
+        </noMoreValuesConnector>
+    </loops>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>CanvasMode</name>
+        <value>
+            <stringValue>AUTO_LAYOUT_CANVAS</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>OriginBuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <recordLookups>
+        <description>Get open cases by provided contact ID</description>
+        <name>GetCasesByContactId</name>
+        <label>Get Cases by Contact ID</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>IterateOverCases</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>AssignLookupError</targetReference>
+        </faultConnector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>ContactId</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>contactId</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>IsClosed</field>
+            <operator>EqualTo</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>false</getFirstRecordOnly>
+        <object>Case</object>
+        <sortField>CreatedDate</sortField>
+        <sortOrder>Desc</sortOrder>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <description>Check that the contact exists and is accessible</description>
+        <name>GetContactById</name>
+        <label>Get Contact by ID</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>CheckContactFound</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>AssignLookupError</targetReference>
+        </faultConnector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>contactId</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Contact</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <runInMode>UserMode</runInMode>
+    <start>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>CheckContactIdProvided</targetReference>
+        </connector>
+    </start>
+    <status>Active</status>
+    <variables>
+        <description>Number of cases appended to the summary so far</description>
+        <name>caseCounter</name>
+        <dataType>Number</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+        <scale>0</scale>
+        <value>
+            <numberValue>0.0</numberValue>
+        </value>
+    </variables>
+    <variables>
+        <description>Information about open cases in text format, one case per line</description>
+        <name>casesSummaryText</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>true</isOutput>
+    </variables>
+    <variables>
+        <description>Contact ID to get full related cases information</description>
+        <name>contactId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>true</isOutput>
+    </variables>
+    <variables>
+        <description>True when more open cases exist than the limit allows</description>
+        <name>hasMoreCases</name>
+        <dataType>Boolean</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+        <value>
+            <booleanValue>false</booleanValue>
+        </value>
+    </variables>
+    <variables>
+        <description>Result status: OK, empty input, invalid ID format, contact not found, no open cases, or lookup error</description>
+        <name>statusMessage</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>true</isOutput>
+    </variables>
+</Flow>
