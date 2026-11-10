@@ -32,4 +32,19 @@
         <toolName>caseInfo</toolName>
         <toolTitle>Case Information</toolTitle>
     </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>fa:flow-GetContactRelatedCases</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>GetContactRelatedCases</operation>
+        </apiDefinition>
+        <descriptionOverride>Retrieve information about cases using the provided contact ID</descriptionOverride>
+        <destructive>false</destructive>
+        <idempotent>true</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>true</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>getContactRelatedCases</toolName>
+        <toolTitle>Get Contact related Cases</toolTitle>
+    </tools>
 </McpServerDefinition>
