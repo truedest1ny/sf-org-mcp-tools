@@ -2,37 +2,93 @@ public with sharing class NoteToCase {
     public class Request {
         @InvocableVariable(
             label = 'Case ID'
-            description = 'Case ID to add note'
+            description = 'Target Case ID'
         )
         public String caseId;
 
         @InvocableVariable(
-            label = 'Note to Case'
-            description = 'Note to add to Case history'
+            label = 'Note Text'
+            description = 'Text content of the comment'
         )
         public String note;
     }
 
     public class Response {
         @InvocableVariable(
-            label = 'Operation result'
-            description = 'Note adding result description'
+            label = 'Success'
+            description = 'Indicates if the operation succeeded'
         )
-        public String result;
+        public Boolean success;
+
+        @InvocableVariable(
+            label = 'Comment ID'
+            description = 'ID of the created Case Comment'
+        )
+        public Id commentId;
+
+        @InvocableVariable(
+            label = 'Case ID'
+            description = 'ID of the target Case'
+        )
+        public Id caseId;
+
+        @InvocableVariable(
+            label = 'Error Message'
+            description = 'Details if the operation failed'
+        )
+        public String errorMessage;
     }
 
     @InvocableMethod(
-        label = 'Add note to Case history'
-        description = 'Provides adding note to selected Case history'
+        label = 'Add Note to Case'
+        description = 'Adds a comment/note to the specified Case'
     )
     public static List<Response> addNoteToCase(List<Request> requests){
         List<Response> responses = createPreparedResponseList(requests);
-        Set<Id> inputtedCaseIds = createSetForValidatedCaseIds(requests, responses);
+        validateInputParams(requests, responses);
+        Set<Id> inputtedCaseIds = createCaseIdsSet(requests, responses);
         Set<Id> existingCaseIds = getExistingCaseIds(inputtedCaseIds);
 
         pushCommentsToDatabase(requests, responses, existingCaseIds);
         
         return responses;
+    }
+
+    private static void validateInputParams(List<Request> requests, List<Response> responses){
+        if (requests == null || responses == null) return;
+
+        for (Integer i = 0; i < requests.size(); i++){
+            Request request = requests[i];
+
+            if (request == null || String.isBlank(request.caseId)){
+                responses[i].success = false;
+                responses[i].errorMessage = 'Provided Case ID is empty';
+                continue;
+            }
+
+            Id caseIdToAdd;           
+            try {
+                caseIdToAdd = (Id)(request.caseId.trim());
+                responses[i].caseId = caseIdToAdd;
+            } catch (StringException ex) {
+                responses[i].success = false;
+                responses[i].errorMessage = 
+                    'Invalid ID format provided : ' + request.caseId;
+                continue;
+            }
+
+            if (!caseIdToAdd.getSobjectType().equals(Case.getSObjectType())){
+                responses[i].success = false;
+                responses[i].errorMessage = 
+                    'Provided ID is not a Case record : ' + request.caseId;
+                continue;
+            }
+
+            if (String.isBlank(request.note)){
+                responses[i].success = false;
+                responses[i].errorMessage = 'Inputted note text is empty';
+            }
+        }
     }
 
     private static List<Response> createPreparedResponseList(List<Request> requests){
@@ -48,29 +104,23 @@ public with sharing class NoteToCase {
         return responses;
     }
 
-    private static Set<Id> createSetForValidatedCaseIds(List<Request> requests, List<Response> responses){
+    private static Set<Id> createCaseIdsSet(List<Request> requests, List<Response> responses){
         Set<Id> caseIds = new Set<Id>();
-        for (Integer i = 0; i < requests.size(); i++){
-            Request request = requests[i];
+        if (requests == null) return caseIds;
 
-            if (request == null || String.isBlank(request.caseId)){
-                responses[i].result = 'Input is empty';
-                continue;
-            }
-                
-            try {
-                Id caseId = (Id)request.caseId;
-                caseIds.add(caseId);
-            } catch (StringException ex) {
-                responses[i].result = 
-                    'Invalid ID for Case provided : ' + request.caseId;
-            }
+        for (Integer i = 0; i < requests.size(); i++){
+            if (responses[i].success == false) continue;
+            caseIds.add((Id)(requests[i].caseId.trim()));
         }
 
         return caseIds;
     }
 
     private static Set<Id> getExistingCaseIds(Set<Id> caseIds){
+        if (caseIds == null || caseIds.isEmpty()) {
+           return new Set<Id>();
+        }
+
         List<Case> cases = [
             SELECT Id 
             FROM Case
@@ -83,28 +133,26 @@ public with sharing class NoteToCase {
 
     private static void pushCommentsToDatabase(
             List<Request> requests, List<Response> responses, Set<Id> existingCaseIds){
+
         List<CaseComment> comments = new List<CaseComment>();
         List<Integer> commentToRequestIndexList = new List<Integer>();
 
         for (Integer i = 0; i < requests.size(); i++){
-            if (!String.isBlank(responses[i].result)) continue;
+            if (responses[i].success == false) continue;
 
             Request request = requests[i];
-            Id requestCaseId = (Id)request.caseId;
-            if (!existingCaseIds.contains(requestCaseId)){
-                responses[i].result = 'Case was not found by ID: ' + request.caseId;
-                continue;
-            }
-
-            String requestNote = request.note;
-            if (String.isBlank(requestNote)){
-                responses[i].result = 'Inputted note is empty';
+            Id noteParentId = responses[i].caseId;
+            if (!existingCaseIds.contains(noteParentId)){
+                responses[i].success = false;
+                responses[i].errorMessage = 
+                    'Case was not found or you haven\'t got sufficient permission to view record. ID: ' + 
+                    noteParentId;
                 continue;
             }
 
             CaseComment comment = new CaseComment(
-                ParentId = requestCaseId,
-                CommentBody = requestNote
+                ParentId = noteParentId,
+                CommentBody = request.note.trim()
             );
 
             comments.add(comment);
@@ -113,13 +161,15 @@ public with sharing class NoteToCase {
 
         if (!comments.isEmpty()){
             Database.SaveResult[] saveResults = Database.insert(comments, false, AccessLevel.USER_MODE);
-            parseSaveResultsToResponse(saveResults, commentToRequestIndexList, responses);
+            parseSaveResultsToResponse(
+                saveResults, commentToRequestIndexList, requests, responses);
         }
     }
 
     private static void parseSaveResultsToResponse(
         Database.SaveResult[] saveResults, 
         List<Integer> commentToRequestIndexList, 
+        List<Request> requests,
         List<Response> responses){
         
         for (Integer j = 0; j < saveResults.size(); j++){
@@ -128,15 +178,16 @@ public with sharing class NoteToCase {
 
             String responseMessage = '';
             if (saveResult.isSuccess()){
-                responseMessage = 'Comment added. ID: ' + saveResult.getId();
+                responses[requestIndex].success = true;
+                responses[requestIndex].commentId = saveResult.getId();
             } else {
-                responseMessage = 'Error occured while saving comment: \n';
+                responseMessage = 'Error occurred while saving comment: \n';
                 for (Database.Error error : saveResult.getErrors()){
-                    responseMessage += error.getMessage() + ',\n';
+                    responseMessage += error.getMessage().abbreviate(500) + ',\n';
                 }
-
-            }
-            responses[requestIndex].result = responseMessage;
+                responses[requestIndex].success = false;
+                responses[requestIndex].errorMessage = responseMessage;
+            } 
         }
     }
 }
