@@ -28,21 +28,21 @@ public with sharing class CaseInfo {
     }
 
     public class CaseDto {
-        private Id id {get; set;}
-        private String createdAt {get; set;}
-        private String caseNumber {get; set;}
-        private String subject {get; set;}
-        private String description {get; set;}
-        private String priority {get; set;}
-        private String status {get; set;}
-        private List<CaseCommentDto> comments {get; set;}
+        public Id id {get; set;}
+        public String createdAt {get; set;}
+        public String caseNumber {get; set;}
+        public String subject {get; set;}
+        public String description {get; set;}
+        public String priority {get; set;}
+        public String status {get; set;}
+        public List<CaseCommentDto> comments {get; set;}
     }
 
     public class CaseCommentDto {
-        private Id id {get; set;}
-        private String createdAt {get; set;}
-        private String body {get; set;}
-        private Boolean isPublished {get; set;}
+        public Id id {get; set;}
+        public String createdAt {get; set;}
+        public String body {get; set;}
+        public Boolean isPublished {get; set;}
     }
 
     @InvocableMethod(
@@ -73,7 +73,7 @@ public with sharing class CaseInfo {
         return responses;
     }
 
-    private static List<Response> createPreparedResponseList(List<Request> requests){
+    public static List<Response> createPreparedResponseList(List<Request> requests){
         List<Response> responses = new List<Response>();
         if (requests == null || requests.isEmpty()) {
             return responses;
@@ -86,7 +86,7 @@ public with sharing class CaseInfo {
         return responses;
     }
 
-    private static Set<Id> createSetForValidatedCaseIds(List<Request> requests, List<Response> responses){
+    public static Set<Id> createSetForValidatedCaseIds(List<Request> requests, List<Response> responses){
         Set<Id> caseIds = new Set<Id>();
         if (requests == null) return caseIds;
         
@@ -102,7 +102,7 @@ public with sharing class CaseInfo {
         return caseIds;
     }
 
-    private static Id validateCaseId(Request request, Response response){
+    public static Id validateCaseId(Request request, Response response){
         if (request == null) return null;
 
         String requestCaseId = request.caseId;
@@ -130,7 +130,7 @@ public with sharing class CaseInfo {
         return formattedCaseId;
     }
 
-    private static List<Case> getCasesByIds(Set<Id> ids){
+    public static List<Case> getCasesByIds(Set<Id> ids){
         return [
             SELECT Id, CreatedDate, Description, CaseNumber, Subject, Priority, Status,
                 (SELECT CommentBody, CreatedDate, IsPublished
@@ -144,7 +144,7 @@ public with sharing class CaseInfo {
         ];
     }
 
-    private static void setCaseResultsToResponseOutputs(
+    public static void setCaseResultsToResponseOutputs(
         List<Request> requests, List<Response> responses, List<Case> foundCases){
 
         Map<Id, Case> casesMap = new Map<Id, Case>(foundCases);
@@ -171,7 +171,7 @@ public with sharing class CaseInfo {
         }
     }
 
-    private static CaseDto mapCaseToDto(Case caseToMap){
+    public static CaseDto mapCaseToDto(Case caseToMap){
         CaseDto caseDto = new CaseDto();
         if (caseToMap == null) return caseDto;
 
@@ -194,7 +194,7 @@ public with sharing class CaseInfo {
         return caseDto;
     }
 
-    private static CaseCommentDto mapCaseCommentToDto(CaseComment comment){
+    public static CaseCommentDto mapCaseCommentToDto(CaseComment comment){
         CaseCommentDto commentDto = new CaseCommentDto();
         if (comment == null) return commentDto;
 
@@ -207,12 +207,12 @@ public with sharing class CaseInfo {
         return commentDto;
     }
 
-    private static Boolean isBlankText(String text){
+    public static Boolean isBlankText(String text){
         return String.isBlank(text) ||
             String.isBlank(text.replaceAll('[\\s\\u00A0\\u200B\\u200C\\u200D\\uFEFF]', ''));
     }
 
-    private static void pushErrorResponse(Response response, String errorMessage){
+    public static void pushErrorResponse(Response response, String errorMessage){
         if (response == null) return;
 
         response.success = false;
