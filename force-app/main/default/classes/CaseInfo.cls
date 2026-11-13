@@ -9,10 +9,40 @@ public with sharing class CaseInfo {
 
     public class Response {
         @InvocableVariable(
-            label = 'Case information'
-            description = 'Outputted case information'
+            label = 'Success'
+            description = 'Indicates if the operation succeeded'
         )
-        public String output;
+        public Boolean success;
+
+        @InvocableVariable(
+            label = 'Found case'
+            description = 'Holds found by ID case information'
+        )
+        public CaseDto foundCase;
+
+        @InvocableVariable(
+            label = 'Response message'
+            description = 'If the operation failed, holds error desctiption; response details otherwise'
+        )
+        public String message;
+    }
+
+    public class CaseDto {
+        private Id id {get; set;}
+        private String createdAt {get; set;}
+        private String caseNumber {get; set;}
+        private String subject {get; set;}
+        private String description {get; set;}
+        private String priority {get; set;}
+        private String status {get; set;}
+        private List<CaseCommentDto> comments {get; set;}
+    }
+
+    public class CaseCommentDto {
+        private Id id {get; set;}
+        private String createdAt {get; set;}
+        private String body {get; set;}
+        private Boolean isPublished {get; set;}
     }
 
     @InvocableMethod(
@@ -23,18 +53,23 @@ public with sharing class CaseInfo {
         List<Response> responses = createPreparedResponseList(requests);
         Set<Id> caseIds = createSetForValidatedCaseIds(requests, responses);
 
+        List<Case> foundCases = new List<Case>();
         try {
-            List<Case> foundCases = getCasesByIds(caseIds);
-            setCaseResultsToResponseOutputs(requests, responses, foundCases);
+            foundCases = getCasesByIds(caseIds);
         } catch (Exception ex) {
+            if (requests == null) return responses;
+
             for (Integer i = 0; i < requests.size(); i++){
-                if (String.isBlank(responses[i].output)){
-                   responses[i].output = 
-                    'Error occured while fetching case data with ID ' + requests[i].caseId; 
+                Response response = responses[i];
+                if (response.success != false) {
+                    pushErrorResponse(
+                        response, 
+                        'Error occured while fetching case data with ID ' + requests[i].caseId);
                 }
             }
         }
-     
+
+        setCaseResultsToResponseOutputs(requests, responses, foundCases);
         return responses;
     }
 
@@ -53,24 +88,46 @@ public with sharing class CaseInfo {
 
     private static Set<Id> createSetForValidatedCaseIds(List<Request> requests, List<Response> responses){
         Set<Id> caseIds = new Set<Id>();
+        if (requests == null) return caseIds;
+        
         for (Integer i = 0; i < requests.size(); i++){
             Request request = requests[i];
 
-            if (request == null || String.isBlank(request.caseId)){
-                responses[i].output = 'Input is empty';
-                continue;
-            }
-                
-            try {
-                Id caseId = (Id)request.caseId;
+            Id caseId = validateCaseId(request, responses[i]);
+
+            if (caseId != null){
                 caseIds.add(caseId);
-            } catch (StringException ex) {
-                responses[i].output = 
-                    'Invalid ID for Case provided : ' + request.caseId;
             }
         }
-
         return caseIds;
+    }
+
+    private static Id validateCaseId(Request request, Response response){
+        if (request == null) return null;
+
+        String requestCaseId = request.caseId;
+        if (isBlankText(requestCaseId)){
+            pushErrorResponse(response, 'Inputted ID is missing');
+            return null;
+        }
+
+        Id formattedCaseId;
+
+        try {
+            formattedCaseId = (Id)(requestCaseId.trim());
+        } catch (StringException ex) {
+            pushErrorResponse(
+                response, 'Invalid ID format provided : ' + requestCaseId);
+            return null;
+        }
+
+        if (formattedCaseId.getSobjectType() != Case.getSObjectType()){
+            pushErrorResponse(
+                response, 'Provided ID doesn\'t belong to Case object : ' + requestCaseId);
+            return null;
+        }
+
+        return formattedCaseId;
     }
 
     private static List<Case> getCasesByIds(Set<Id> ids){
@@ -79,7 +136,7 @@ public with sharing class CaseInfo {
                 (SELECT CommentBody, CreatedDate, IsPublished
                 FROM CaseComments 
                 ORDER BY CreatedDate DESC 
-                LIMIT 15)
+                LIMIT 10)
             FROM Case
             WHERE Id IN :ids
             WITH USER_MODE
@@ -93,41 +150,72 @@ public with sharing class CaseInfo {
         Map<Id, Case> casesMap = new Map<Id, Case>(foundCases);
             
         for (Integer i = 0; i < requests.size(); i++){
-            if (!String.isBlank(responses[i].output)) continue;
+            Response response = responses[i];
+            if (response.success == false) continue;
 
             Request request = requests[i];
-            if (request == null || String.isBlank(request.caseId)) continue;
+            if (request == null || isBlankText(request.caseId)) continue;
 
             String inputtedId = request.caseId;
-            Case caseInMap = casesMap.get((Id)inputtedId);
+            Case caseInMap = casesMap.get((Id)(inputtedId.trim()));
 
             if (caseInMap == null){
-                responses[i].output = 'Case was not found by ID ' + inputtedId;
+                pushErrorResponse(
+                    response, 
+                    'Case was not found or you haven\'t got access to this record. ID: ' + inputtedId);
                 continue; 
             }
 
-            responses[i].output = parseCaseInfo(caseInMap);
+            response.success = true;
+            response.foundCase = mapCaseToDto(caseInMap);
         }
     }
 
-    private static String parseCaseInfo(Case caseToParse){
-        if (caseToParse == null) return '';
-    
-        String caseContent = 
-                (!String.isBlank(caseToParse.Id) ? ('ID: ' + caseToParse.Id + ', ') : '') + 
-                (caseToParse.CreatedDate != null ? ('Created Date: ' + caseToParse.CreatedDate + ', ') : '') + 
-                (!String.isBlank(caseToParse.Description) ? ('Description: ' + caseToParse.Description.trim() + ', ') : '') +
-                (!String.isBlank(caseToParse.CaseNumber) ? ('Case Number: ' + caseToParse.CaseNumber.trim() + ', ') : '') +
-                (!String.isBlank(caseToParse.Subject) ? ('Subject: ' + caseToParse.Subject.trim() + ', ') : '') +
-                (!String.isBlank(caseToParse.Priority) ? ('Priority: ' + caseToParse.Priority.trim() + ', ') : '') +
-                (!String.isBlank(caseToParse.Status) ? ('Status: ' + caseToParse.Status.trim() + ', ') : '') + '\n';
+    private static CaseDto mapCaseToDto(Case caseToMap){
+        CaseDto caseDto = new CaseDto();
+        if (caseToMap == null) return caseDto;
 
-        for (CaseComment comment : caseToParse.CaseComments){
-            caseContent += (comment.CreatedDate != null ? ('Created Date: ' + comment.CreatedDate + ', ') : '') + 
-                (!String.isBlank(comment.CommentBody) ? ('Comment Body: ' + comment.CommentBody.trim() + ', ') : '') +
-                (comment.IsPublished != null ? ('Published: ' + comment.IsPublished + ', ') : '') + '\n';
+        caseDto.id = caseToMap.Id;
+        caseDto.createdAt = 
+            caseToMap.CreatedDate != null ? caseToMap.CreatedDate.format('yyyy-MM-dd HH:mm:ss') : null;
+        caseDto.description = !String.isBlank(caseToMap.Description) ? caseToMap.Description : null;
+        caseDto.caseNumber = !String.isBlank(caseToMap.CaseNumber) ? caseToMap.CaseNumber : null;
+        caseDto.subject = !String.isBlank(caseToMap.Subject) ? caseToMap.Subject : null;
+        caseDto.priority = !String.isBlank(caseToMap.Priority) ? caseToMap.Priority : null;
+        caseDto.status = !String.isBlank(caseToMap.Status) ? caseToMap.Status : null;
+
+        List<CaseCommentDto> commentDtos = new List<CaseCommentDto>();
+        for (CaseComment comment : caseToMap.CaseComments){     
+            commentDtos.add(mapCaseCommentToDto(comment));
         }
 
-        return caseContent;
+        caseDto.comments = commentDtos;
+
+        return caseDto;
+    }
+
+    private static CaseCommentDto mapCaseCommentToDto(CaseComment comment){
+        CaseCommentDto commentDto = new CaseCommentDto();
+        if (comment == null) return commentDto;
+
+        commentDto.id = comment.id;
+        commentDto.createdAt = 
+            comment.CreatedDate != null ? comment.CreatedDate.format('yyyy-MM-dd HH:mm:ss') : null;
+        commentDto.body = !String.isBlank(comment.CommentBody) ? comment.CommentBody : 'No comment body provided';
+        commentDto.isPublished = comment.IsPublished;
+
+        return commentDto;
+    }
+
+    private static Boolean isBlankText(String text){
+        return String.isBlank(text) ||
+            String.isBlank(text.replaceAll('[\\s\\u00A0\\u200B\\u200C\\u200D\\uFEFF]', ''));
+    }
+
+    private static void pushErrorResponse(Response response, String errorMessage){
+        if (response == null) return;
+
+        response.success = false;
+        response.message = errorMessage;
     }
 }
