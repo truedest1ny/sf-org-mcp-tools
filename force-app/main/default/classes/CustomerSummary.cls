@@ -9,47 +9,74 @@ public with sharing class CustomerSummary {
 
     public class Response {
         @InvocableVariable(
-            label = 'Found customer information'
-            description = 'Full information about a found customer by provided search term'
+            label = 'Success'
+            description = 'Indicates if the operation succeeded'
         )
-        public String output;
+        public Boolean success;
+
+        @InvocableVariable(
+            label = 'Found contact(s)'
+            description = 'Holds main information of contacts which name matches inputted search term'
+        )
+        public List<ContactDto> contacts;
+
+        @InvocableVariable(
+            label = 'Response message'
+            description = 'If the operation failed, holds error desctiption; response details otherwise'
+        )
+        public String message;
     }
+
+    public class ContactDto {
+        private Id id {get; set;}
+        private String firstName {get; set;}
+        private String lastName {get; set;}
+        private String email {get; set;}
+        private String phone {get; set;}
+        private String accountName {get; set;}
+    }
+
+    private static final Integer RESPONSE_RECORDS_SIZE = 20;
 
     @InvocableMethod(
         label = 'Find customer by its name'
         description = 'Provides searching particular customer by its name (full or partial)'
     )
     public static List<Response> getCustomerInfo(List<Request> requests){
-        List<Response> responses = new List<Response>();
-
+        List<Response> responses = createPreparedResponseList(requests);
+        List<Contact> foundContacts = new List<Contact>();
         try {
-            List<Contact> contacts = queryContactsBySearchTerms(requests);
-
+            foundContacts = queryContactsBySearchTerms(requests);
+        } catch (QueryException ex) {
             for (Integer i = 0; i < requests.size(); i++) {
-                Request req = requests[i];
-                Integer requestNum = i + 1;
+                pushErrorResponse(responses[i], 'Unexpected error while querying data occured');
+            }
+            return responses;
+        }
+        
+        for (Integer i = 0; i < requests.size(); i++) {
+            if (requests[i] == null || isBlankText(requests[i].searchTerm)) {
+                pushErrorResponse(responses[i], 'No search term was provided');
+                continue;
+            }
 
-                if (req == null || String.isBlank(req.searchTerm)) {
-                    addResponseOutputToList(
-                        responses, 
-                        '#' + requestNum + ' : No search term was provided'
-                    );
-                    continue;
+            List<Contact> matchedForThisRequest = selectContactsByNameTermFromList(foundContacts, requests[i].searchTerm);
+            List<ContactDto> contactDtos = new List<ContactDto>();
+            for (Integer j = 0; j < matchedForThisRequest.size(); j++){
+                if (j >= RESPONSE_RECORDS_SIZE) {
+                    responses[i].message = 
+                    'Selected a large number of contacts (' + matchedForThisRequest.size() + '). The response has been truncated to ' 
+                    + RESPONSE_RECORDS_SIZE + 
+                    ' records. Please clarify the request';
+
+                    break;
                 }
-
-                List<Contact> matchedForThisRequest = selectContactsByNameTermFromList(contacts, req.searchTerm);
-
-                String resultString = '#' + requestNum + ' : ' + buildOutputStringFromContacts(matchedForThisRequest);
-                addResponseOutputToList(responses, resultString);
+                 
+                contactDtos.add(mapContactToDto(matchedForThisRequest[j]));
             }
 
-        } catch (Exception ex) {
-            responses.clear();
-            for (Integer i = 1; i <= requests.size(); i++){
-                String output = 'Unexpected error occured when processing request #' + i + '. Please try again later';
-                addResponseOutputToList(responses, output);
-            }
-            
+            responses[i].success = true;
+            responses[i].contacts = contactDtos;
         }
 
         return responses;
@@ -82,13 +109,6 @@ public with sharing class CustomerSummary {
                 'WHERE ' + String.join(searchClauses, ' OR ');
     }
 
-    private static void addResponseOutputToList(
-        List<Response> existingResponses, String output){
-        Response response = new Response();
-        response.output = output;
-        existingResponses.add(response);
-    }
-
     private static List<Contact> selectContactsByNameTermFromList(List<Contact> contacts, String term){
         List<Contact> matched = new List<Contact>();
         if (String.isBlank(term)) return matched;
@@ -104,32 +124,42 @@ public with sharing class CustomerSummary {
         return matched;
     }
 
-    private static String buildOutputStringFromContacts(List<Contact> contacts){
-        if (contacts == null || contacts.isEmpty()){
-            return 'No matching contacts found';
-        } 
-        
-        String output = '';
-        if (contacts.size() == 1){
-            output += parseContactInfo(contacts[0]);
-        } else if (contacts.size() > 1){
-            output += 'Found more than one contact matching your search term(s):\n';
-            for (Contact con : contacts){
-                output += parseContactInfo(con);
-            }
+    private static List<Response> createPreparedResponseList(List<Request> requests){
+        List<Response> responses = new List<Response>();
+        if (requests == null || requests.isEmpty()) {
+            return responses;
         }
 
-        return output;
+        for (Request request : requests){
+            responses.add(new Response());
+        }
+
+        return responses;
     }
 
-    private static String parseContactInfo(Contact con){
-        if (con == null) return '';
+    private static ContactDto mapContactToDto(Contact con){
+        ContactDto dto = new ContactDto();
+        if (con == null) return dto;
 
-        return (!String.isBlank(con.Id) ? ('ID: ' + con.Id + ', ') : '') + 
-                (!String.isBlank(con.FirstName) ? ('First name: ' + con.FirstName.trim() + ', ') : '') + 
-                (!String.isBlank(con.LastName) ? ('Last name: ' + con.LastName.trim() + ', ') : '') +
-                (!String.isBlank(con.Email) ? ('Email: ' + con.Email.trim() + ', ') : '') +
-                (!String.isBlank(con.Phone) ? ('Phone: ' + con.Phone.trim() + ', ') : '') +
-                ((con.Account != null && !String.isBlank(con.Account.Name)) ? ('Account Name : ' + con.Account.Name.trim() + ', ') : '') + '\n';    
+        dto.id = con.Id;
+        if (!String.isBlank(con.FirstName)) dto.firstName = con.FirstName.trim();
+        if (!String.isBlank(con.LastName)) dto.lastName = con.LastName.trim();
+        if (!String.isBlank(con.Email)) dto.email = con.email.trim();
+        if (!String.isBlank(con.Phone)) dto.phone = con.Phone.trim();
+        if (con.Account != null && !String.isBlank(con.Account.Name)) dto.accountName = con.Account.Name.trim();
+        
+        return dto;
+    }
+
+    private static Boolean isBlankText(String text){
+        return String.isBlank(text) ||
+            String.isBlank(text.replaceAll('[\\s\\u00A0\\u200B\\u200C\\u200D\\uFEFF]', ''));
+    }
+
+    private static void pushErrorResponse(Response response, String errorMessage){
+        if (response == null) return;
+
+        response.success = false;
+        response.message = errorMessage;
     }
 }
