@@ -33,7 +33,7 @@ private class NoteToCaseTest {
         Assert.isTrue(responses[0].success, 'Operation should be successful');
         Assert.isNotNull(responses[0].commentId, 'Comment ID should be populated');
         Assert.areEqual(c.Id, responses[0].caseId, 'Case ID should match');
-        Assert.isNull(responses[0].errorMessage, 'Error message should be null');
+        Assert.isNull(responses[0].message, 'Message should be null on success');
 
         List<CaseComment> insertedComments = [
             SELECT CommentBody, ParentId 
@@ -59,7 +59,7 @@ private class NoteToCaseTest {
 
         Assert.areEqual(1, responses.size());
         Assert.isFalse(responses[0].success);
-        Assert.isTrue(responses[0].errorMessage.contains('empty'));
+        Assert.isTrue(responses[0].message.contains('empty'));
     }
 
     @isTest
@@ -76,7 +76,7 @@ private class NoteToCaseTest {
 
         Assert.areEqual(1, responses.size());
         Assert.isFalse(responses[0].success);
-        Assert.isTrue(responses[0].errorMessage.startsWith('Invalid ID format provided'));
+        Assert.isTrue(responses[0].message.startsWith('Invalid ID format provided'));
     }
 
     @isTest
@@ -95,7 +95,7 @@ private class NoteToCaseTest {
 
         Assert.areEqual(1, responses.size());
         Assert.isFalse(responses[0].success);
-        Assert.isTrue(responses[0].errorMessage.startsWith('Provided ID is not a Case record'));
+        Assert.isTrue(responses[0].message.startsWith('Provided ID is not a Case record'));
     }
 
     @isTest
@@ -114,7 +114,7 @@ private class NoteToCaseTest {
 
         Assert.areEqual(1, responses.size());
         Assert.isFalse(responses[0].success);
-        Assert.isTrue(responses[0].errorMessage.contains('empty'));
+        Assert.isTrue(responses[0].message.contains('empty'));
     }
 
     @isTest
@@ -133,7 +133,7 @@ private class NoteToCaseTest {
 
         Assert.areEqual(1, responses.size());
         Assert.isFalse(responses[0].success);
-        Assert.isTrue(responses[0].errorMessage.contains('Case was not found'));
+        Assert.isTrue(responses[0].message.contains('Case was not found'));
     }
 
     @isTest
@@ -174,9 +174,7 @@ private class NoteToCaseTest {
         Assert.isNotNull(responses[0].commentId);
         
         Assert.isFalse(responses[1].success);
-        
         Assert.isFalse(responses[2].success);
-        
         Assert.isFalse(responses[3].success);
     }
 }

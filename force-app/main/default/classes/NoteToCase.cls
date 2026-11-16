@@ -33,10 +33,10 @@ public with sharing class NoteToCase {
         public Id caseId;
 
         @InvocableVariable(
-            label = 'Error Message'
-            description = 'Details if the operation failed'
+            label = 'Response message'
+            description = 'If the operation failed, holds error desctiption; response details otherwise'
         )
-        public String errorMessage;
+        public String message;
     }
 
     @InvocableMethod(
@@ -59,10 +59,15 @@ public with sharing class NoteToCase {
 
         for (Integer i = 0; i < requests.size(); i++){
             Request request = requests[i];
+            Response response = responses[i];
 
             if (request == null || String.isBlank(request.caseId)){
-                responses[i].success = false;
-                responses[i].errorMessage = 'Provided Case ID is empty';
+                pushErrorResponse(response, 'Provided Case ID is empty');
+                continue;
+            }
+            
+            if (String.isBlank(request.note)){
+                pushErrorResponse(response, 'Inputted note text is empty');
                 continue;
             }
 
@@ -71,22 +76,12 @@ public with sharing class NoteToCase {
                 caseIdToAdd = (Id)(request.caseId.trim());
                 responses[i].caseId = caseIdToAdd;
             } catch (StringException ex) {
-                responses[i].success = false;
-                responses[i].errorMessage = 
-                    'Invalid ID format provided : ' + request.caseId;
+                pushErrorResponse(response, 'Invalid ID format provided : ' + request.caseId);
                 continue;
             }
 
             if (!caseIdToAdd.getSobjectType().equals(Case.getSObjectType())){
-                responses[i].success = false;
-                responses[i].errorMessage = 
-                    'Provided ID is not a Case record : ' + request.caseId;
-                continue;
-            }
-
-            if (String.isBlank(request.note)){
-                responses[i].success = false;
-                responses[i].errorMessage = 'Inputted note text is empty';
+                pushErrorResponse(response, 'Provided ID is not a Case record : ' + request.caseId);
             }
         }
     }
@@ -141,12 +136,14 @@ public with sharing class NoteToCase {
             if (responses[i].success == false) continue;
 
             Request request = requests[i];
+            Response response = responses[i];
             Id noteParentId = responses[i].caseId;
             if (!existingCaseIds.contains(noteParentId)){
-                responses[i].success = false;
-                responses[i].errorMessage = 
+                pushErrorResponse(
+                    response, 
                     'Case was not found or you haven\'t got sufficient permission to view record. ID: ' + 
-                    noteParentId;
+                    noteParentId
+                );
                 continue;
             }
 
@@ -172,9 +169,9 @@ public with sharing class NoteToCase {
         List<Request> requests,
         List<Response> responses){
         
-        for (Integer j = 0; j < saveResults.size(); j++){
-            Database.SaveResult saveResult = saveResults[j];
-            Integer requestIndex = commentToRequestIndexList[j];
+        for (Integer i = 0; i < saveResults.size(); i++){
+            Database.SaveResult saveResult = saveResults[i];
+            Integer requestIndex = commentToRequestIndexList[i];
 
             String responseMessage = '';
             if (saveResult.isSuccess()){
@@ -185,9 +182,15 @@ public with sharing class NoteToCase {
                 for (Database.Error error : saveResult.getErrors()){
                     responseMessage += error.getMessage().abbreviate(500) + ',\n';
                 }
-                responses[requestIndex].success = false;
-                responses[requestIndex].errorMessage = responseMessage;
+                pushErrorResponse(responses[requestIndex], responseMessage);
             } 
         }
+    }
+
+    public static void pushErrorResponse(Response response, String errorMessage){
+        if (response == null) return;
+
+        response.success = false;
+        response.message = errorMessage;
     }
 }
