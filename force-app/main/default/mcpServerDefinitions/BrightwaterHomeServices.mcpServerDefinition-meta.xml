@@ -47,4 +47,34 @@
         <toolName>getContactRelatedCases</toolName>
         <toolTitle>Get Contact related Cases</toolTitle>
     </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>aa:apex-NoteToCase</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>NoteToCase</operation>
+        </apiDefinition>
+        <descriptionOverride>Provides adding note to selected Case history</descriptionOverride>
+        <destructive>true</destructive>
+        <idempotent>false</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>false</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>noteToCase</toolName>
+        <toolTitle>Note to Case</toolTitle>
+    </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>aa:apex-CaseEscalation</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>CaseEscalation</operation>
+        </apiDefinition>
+        <descriptionOverride>Escalate and raise priority of the specified Case</descriptionOverride>
+        <destructive>false</destructive>
+        <idempotent>false</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>false</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>CaseEscalationapex_CaseEscalation</toolName>
+        <toolTitle>CaseEscalation</toolTitle>
+    </tools>
 </McpServerDefinition>
