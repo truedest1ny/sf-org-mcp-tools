@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "testmcp": {
+      "type": "streamable-http",
+      "url": "https://api.salesforce.com/platform/mcp/v1/d/orgfarm-871e6befc4-dev-ed/develop/custom/BrightwaterHomeServices"
+    }
+  }
+}

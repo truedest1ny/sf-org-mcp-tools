@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<McpServerDefinition xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Tools for Brightwater Home Services operations</description>
+    <masterLabel>Brightwater Home Services</masterLabel>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>aa:apex-CustomerSummary</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>CustomerSummary</operation>
+        </apiDefinition>
+        <descriptionOverride>Provides searching particular customer by its name (full or partial).</descriptionOverride>
+        <destructive>false</destructive>
+        <idempotent>true</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>true</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>customerSummary</toolName>
+        <toolTitle>Customer Summary</toolTitle>
+    </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>aa:apex-CaseInfo</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>CaseInfo</operation>
+        </apiDefinition>
+        <descriptionOverride>Provides searching particular case by its ID.</descriptionOverride>
+        <destructive>false</destructive>
+        <idempotent>true</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>true</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>caseInfo</toolName>
+        <toolTitle>Case Information</toolTitle>
+    </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>fa:flow-GetContactRelatedCases</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>GetContactRelatedCases</operation>
+        </apiDefinition>
+        <descriptionOverride>Retrieve information about cases using the provided contact ID</descriptionOverride>
+        <destructive>false</destructive>
+        <idempotent>true</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>true</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>getContactRelatedCases</toolName>
+        <toolTitle>Get Contact related Cases</toolTitle>
+    </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>aa:apex-NoteToCase</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>NoteToCase</operation>
+        </apiDefinition>
+        <descriptionOverride>Provides adding note to selected Case history</descriptionOverride>
+        <destructive>true</destructive>
+        <idempotent>false</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>false</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>noteToCase</toolName>
+        <toolTitle>Note to Case</toolTitle>
+    </tools>
+    <tools>
+        <apiDefinition>
+            <apiIdentifier>aa:apex-CaseEscalation</apiIdentifier>
+            <apiSource>API_CATALOG</apiSource>
+            <operation>CaseEscalation</operation>
+        </apiDefinition>
+        <descriptionOverride>Escalate and raise priority of the specified Case</descriptionOverride>
+        <destructive>false</destructive>
+        <idempotent>false</idempotent>
+        <openWorld>false</openWorld>
+        <readOnly>false</readOnly>
+        <returnDirect>false</returnDirect>
+        <toolName>CaseEscalationapex_CaseEscalation</toolName>
+        <toolTitle>CaseEscalation</toolTitle>
+    </tools>
+</McpServerDefinition>
